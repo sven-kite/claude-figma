@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    :root {
+      --bg-primary: #1e1e1e;
+      --bg-secondary: #2d2d2d;
+      --bg-tertiary: #3d3d3d;
+      --bg-input: #252525;
+      --text-primary: #e4e4e4;
+      --text-secondary: #a0a0a0;
+      --text-muted: #6b6b6b;
+      --accent: #7c5cfc;
+      --accent-hover: #6a4be0;
+      --accent-light: rgba(124, 92, 252, 0.15);
+      --success: #4caf50;
+      --error: #f44336;
+      --warning: #ff9800;
+      --border: #3a3a3a;
+      --user-bubble: #7c5cfc;
+      --assistant-bubble: #2d2d2d;
+      --radius: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font);
+      font-size: 13px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .header-title {
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-title .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .header-title .dot.connected { background: var(--success); }
+    .header-actions { display: flex; gap: 6px; }
+    .header-actions button {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .header-actions button:hover { background: var(--accent-light); color: var(--accent); }
+
+    /* ---- API key bar ---- */
+    .api-key-bar {
+      display: flex;
+      padding: 8px 14px;
+      gap: 6px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .api-key-bar input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    .api-key-bar input:focus { outline: none; border-color: var(--accent); }
+    .api-key-bar button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .api-key-bar button:hover { background: var(--accent-hover); }
+
+    /* ---- Context bar ---- */
+    .context-bar {
+      display: flex;
+      align-items: center;
+      padding: 6px 14px;
+      gap: 8px;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--text-secondary);
+      overflow-x: auto;
+    }
+    .context-chip {
+      background: var(--bg-tertiary);
+      padding: 3px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+    .context-chip.selected { background: var(--accent-light); color: var(--accent); }
+
+    /* ---- Messages ---- */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .messages::-webkit-scrollbar { width: 6px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bubble);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--assistant-bubble);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 2px;
+    }
+    .msg.system {
+      align-self: center;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-align: center;
+      padding: 4px;
+    }
+    .msg .tool-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .msg code {
+      background: rgba(0,0,0,0.3);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-family: "SF Mono", "Fira Code", monospace;
+    }
+    .msg pre {
+      background: rgba(0,0,0,0.3);
+      padding: 8px;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin: 6px 0;
+      font-size: 12px;
+      font-family: "SF Mono", "Fira Code", monospace;
+    }
+
+    .typing-indicator {
+      align-self: flex-start;
+      padding: 10px 14px;
+      color: var(--text-muted);
+      font-size: 12px;
+      display: none;
+    }
+    .typing-indicator.visible { display: block; }
+    .typing-dots span {
+      animation: blink 1.4s infinite both;
+      font-size: 18px;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+    /* ---- Input area ---- */
+    .input-area {
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    .input-area textarea {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-family: var(--font);
+      resize: none;
+      max-height: 120px;
+      min-height: 38px;
+      line-height: 1.4;
+    }
+    .input-area textarea:focus { outline: none; border-color: var(--accent); }
+    .input-area textarea::placeholder { color: var(--text-muted); }
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      width: 38px; height: 38px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .send-btn svg { width: 18px; height: 18px; fill: currentColor; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">
+      <div class="dot" id="statusDot"></div>
+      <span>Claude Chat</span>
+    </div>
+    <div class="header-actions">
+      <button id="btnReadPage" title="Read page structure">Page</button>
+      <button id="btnReadSel" title="Read selection">Selection</button>
+      <button id="btnClear" title="Clear chat">Clear</button>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="api-key-bar" id="apiKeyBar">
+    <input type="password" id="apiKeyInput" placeholder="Enter Anthropic API key (sk-ant-...)" />
+    <button id="apiKeySave">Connect</button>
+  </div>
+
+  <!-- Context chips -->
+  <div class="context-bar" id="contextBar">
+    <span style="color:var(--text-muted)">Context:</span>
+    <span class="context-chip" id="chipNone">None</span>
+  </div>
+
+  <!-- Chat messages -->
+  <div class="messages" id="messages">
+    <div class="msg system">Enter your Anthropic API key above to start chatting with Claude about your Figma designs.</div>
+  </div>
+
+  <!-- Typing indicator -->
+  <div class="typing-indicator" id="typingIndicator">
+    <span class="typing-dots"><span>.</span><span>.</span><span>.</span></span> Claude is thinking...
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <textarea id="chatInput" rows="1" placeholder="Ask Claude about your design..." disabled></textarea>
+    <button class="send-btn" id="sendBtn" disabled title="Send message">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let apiKey = "";
+    let conversationHistory = [];
+    let isStreaming = false;
+    let currentSelection = [];
+    let currentPageStructure = null;
+
+    const CLAUDE_MODEL = "claude-sonnet-4-20250514";
+    const API_URL = "https://api.anthropic.com/v1/messages";
+
+    // =========================================================================
+    // DOM REFS
+    // =========================================================================
+    const $messages = document.getElementById("messages");
+    const $input = document.getElementById("chatInput");
+    const $sendBtn = document.getElementById("sendBtn");
+    const $apiKeyInput = document.getElementById("apiKeyInput");
+    const $apiKeySave = document.getElementById("apiKeySave");
+    const $apiKeyBar = document.getElementById("apiKeyBar");
+    const $statusDot = document.getElementById("statusDot");
+    const $typingIndicator = document.getElementById("typingIndicator");
+    const $contextBar = document.getElementById("contextBar");
+    const $btnReadPage = document.getElementById("btnReadPage");
+    const $btnReadSel = document.getElementById("btnReadSel");
+    const $btnClear = document.getElementById("btnClear");
+
+    // =========================================================================
+    // FIGMA PLUGIN <-> UI BRIDGE
+    // =========================================================================
+    function postToPlugin(msg) {
+      parent.postMessage({ pluginMessage: msg }, "*");
+    }
+
+    // Pending promise resolvers for request-response patterns
+    let pendingSelectionResolve = null;
+    let pendingPageResolve = null;
+    let pendingCommandResults = [];
+    let pendingCommandResolve = null;
+    let expectedCommandCount = 0;
+
+    function requestSelection() {
+      return new Promise((resolve) => {
+        pendingSelectionResolve = resolve;
+        postToPlugin({ type: "get-selection" });
+      });
+    }
+
+    function requestPageStructure() {
+      return new Promise((resolve) => {
+        pendingPageResolve = resolve;
+        postToPlugin({ type: "get-page-structure" });
+      });
+    }
+
+    function executeCommands(commands) {
+      return new Promise((resolve) => {
+        pendingCommandResults = [];
+        expectedCommandCount = commands.length;
+        pendingCommandResolve = resolve;
+        postToPlugin({ type: "execute-commands", commands });
+      });
+    }
+
+    // Handle messages from the plugin sandbox
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      switch (msg.type) {
+        case "selection-data":
+          currentSelection = msg.nodes;
+          updateContextBar();
+          if (pendingSelectionResolve) {
+            pendingSelectionResolve(msg.nodes);
+            pendingSelectionResolve = null;
+          }
+          break;
+
+        case "page-structure":
+          currentPageStructure = msg.page;
+          updateContextBar();
+          if (pendingPageResolve) {
+            pendingPageResolve(msg.page);
+            pendingPageResolve = null;
+          }
+          break;
+
+        case "command-result":
+          pendingCommandResults.push(msg);
+          if (pendingCommandResolve && pendingCommandResults.length >= expectedCommandCount) {
+            pendingCommandResolve(pendingCommandResults);
+            pendingCommandResults = [];
+            pendingCommandResolve = null;
+          }
+          break;
+
+        case "selection-changed":
+          currentSelection = msg.nodes;
+          updateContextBar();
+          break;
+
+        case "error":
+          addMessage("system", msg.message);
+          break;
+      }
+    };
+
+    // =========================================================================
+    // CONTEXT BAR
+    // =========================================================================
+    function updateContextBar() {
+      let chips = '<span style="color:var(--text-muted)">Context:</span>';
+      if (currentSelection.length > 0) {
+        chips += `<span class="context-chip selected">${currentSelection.length} selected</span>`;
+        for (const n of currentSelection.slice(0, 5)) {
+          chips += `<span class="context-chip">${n.type}: ${n.name}</span>`;
+        }
+        if (currentSelection.length > 5) {
+          chips += `<span class="context-chip">+${currentSelection.length - 5} more</span>`;
+        }
+      }
+      if (currentPageStructure) {
+        chips += `<span class="context-chip">Page: ${currentPageStructure.name} (${currentPageStructure.children.length} top-level nodes)</span>`;
+      }
+      if (!currentSelection.length && !currentPageStructure) {
+        chips += '<span class="context-chip" id="chipNone">None - click Page or Selection</span>';
+      }
+      $contextBar.innerHTML = chips;
+    }
+
+    // =========================================================================
+    // SYSTEM PROMPT
+    // =========================================================================
+    function buildSystemPrompt() {
+      let system = `You are Claude, an AI assistant integrated into a Figma design plugin. You have the ability to read and modify Figma designs through tool calls.
+
+## Your Capabilities
+
+You can inspect the user's current Figma page and selection, and you can execute commands to create, modify, and delete design elements.
+
+## Available Tools
+
+You have these tools available:
+- **read_selection**: Read the currently selected nodes in Figma
+- **read_page**: Read the full page structure
+- **execute_figma_commands**: Execute an array of Figma commands to create/modify/delete elements
+
+### Command types for execute_figma_commands:
+- create-frame: {action, name, x, y, width, height, fillColor?}
+- create-text: {action, parentId?, text, x, y, fontSize?, fillColor?}
+- create-rectangle: {action, parentId?, x, y, width, height, fillColor?, cornerRadius?}
+- create-ellipse: {action, parentId?, x, y, width, height, fillColor?}
+- modify-node: {action, nodeId, properties: {name?, visible?, opacity?, x?, y?, width?, height?, rotation?, cornerRadius?, fillColor?, text?, fontSize?}}
+- delete-node: {action, nodeId}
+- rename-node: {action, nodeId, name}
+- move-node: {action, nodeId, x, y}
+- resize-node: {action, nodeId, width, height}
+- set-fill: {action, nodeId, color: {r, g, b, a?}} (values 0-1)
+- duplicate-node: {action, nodeId, offsetX?, offsetY?}
+- group-nodes: {action, nodeIds[], name?}
+- create-auto-layout: {action, parentId?, name, direction: "HORIZONTAL"|"VERTICAL", padding?, spacing?, x?, y?}
+
+Colors use RGBA with values from 0 to 1 (e.g., {r: 1, g: 0, b: 0, a: 1} for red).
+
+## Guidelines
+- When the user asks about their design, first read the selection or page to understand the current state.
+- When making changes, describe what you're doing before executing commands.
+- Be specific about positions, sizes, and colors.
+- If the user's request is ambiguous, ask for clarification.
+- You can chain multiple commands together in one execute_figma_commands call.
+- Node IDs are strings like "1:2" - always use the exact ID from the read results.`;
+
+      // Add current context if available
+      if (currentSelection.length > 0) {
+        system += `\n\n## Current Selection\nThe user currently has the following nodes selected:\n${JSON.stringify(currentSelection, null, 2)}`;
+      }
+      if (currentPageStructure) {
+        system += `\n\n## Current Page Structure\n${JSON.stringify(currentPageStructure, null, 2)}`;
+      }
+
+      return system;
+    }
+
+    // =========================================================================
+    // TOOLS DEFINITION
+    // =========================================================================
+    const TOOLS = [
+      {
+        name: "read_selection",
+        description: "Read the currently selected nodes in the Figma canvas. Returns an array of node info objects with id, name, type, position, size, fills, children, etc.",
+        input_schema: {
+          type: "object",
+          properties: {},
+          required: []
+        }
+      },
+      {
+        name: "read_page",
+        description: "Read the full page structure of the current Figma page. Returns the page info with all top-level children and their nested structure (up to 4 levels deep).",
+        input_schema: {
+          type: "object",
+          properties: {},
+          required: []
+        }
+      },
+      {
+        name: "execute_figma_commands",
+        description: "Execute an array of Figma commands to create, modify, or delete design elements. Each command has an 'action' field and action-specific parameters. Colors use RGBA 0-1.",
+        input_schema: {
+          type: "object",
+          properties: {
+            commands: {
+              type: "array",
+              description: "Array of command objects. Each has an 'action' field plus action-specific fields.",
+              items: {
+                type: "object",
+                properties: {
+                  action: {
+                    type: "string",
+                    enum: [
+                      "create-frame", "create-text", "create-rectangle", "create-ellipse",
+                      "modify-node", "delete-node", "rename-node", "move-node",
+                      "resize-node", "set-fill", "duplicate-node", "group-nodes",
+                      "create-auto-layout"
+                    ]
+                  }
+                },
+                required: ["action"]
+              }
+            }
+          },
+          required: ["commands"]
+        }
+      }
+    ];
+
+    // =========================================================================
+    // CLAUDE API (Streaming)
+    // =========================================================================
+    async function callClaude(userMessage) {
+      conversationHistory.push({ role: "user", content: userMessage });
+
+      // Keep doing tool-use loops until we get a final text response
+      let continueLoop = true;
+      while (continueLoop) {
+        continueLoop = false;
+
+        const response = await fetchClaudeResponse();
+        if (!response) return;
+
+        // Process the response
+        const { textContent, toolUses, stopReason } = response;
+
+        // Build the assistant message content array
+        const assistantContent = [];
+        if (textContent) {
+          assistantContent.push({ type: "text", text: textContent });
+        }
+        for (const tu of toolUses) {
+          assistantContent.push({
+            type: "tool_use",
+            id: tu.id,
+            name: tu.name,
+            input: tu.input
+          });
+        }
+
+        conversationHistory.push({ role: "assistant", content: assistantContent });
+
+        // Display text to user
+        if (textContent) {
+          addMessage("assistant", textContent);
+        }
+
+        // Handle tool uses
+        if (toolUses.length > 0) {
+          const toolResults = [];
+          for (const tu of toolUses) {
+            const result = await handleToolUse(tu);
+            toolResults.push({
+              type: "tool_result",
+              tool_use_id: tu.id,
+              content: JSON.stringify(result)
+            });
+          }
+
+          conversationHistory.push({ role: "user", content: toolResults });
+          continueLoop = true; // Continue to get Claude's next response
+        }
+      }
+    }
+
+    async function fetchClaudeResponse() {
+      showTyping(true);
+
+      try {
+        const resp = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({
+            model: CLAUDE_MODEL,
+            max_tokens: 4096,
+            system: buildSystemPrompt(),
+            tools: TOOLS,
+            messages: conversationHistory
+          })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.text();
+          addMessage("system", `API Error (${resp.status}): ${err}`);
+          showTyping(false);
+          return null;
+        }
+
+        const data = await resp.json();
+        showTyping(false);
+
+        let textContent = "";
+        const toolUses = [];
+
+        for (const block of data.content) {
+          if (block.type === "text") {
+            textContent += block.text;
+          } else if (block.type === "tool_use") {
+            toolUses.push(block);
+          }
+        }
+
+        return { textContent, toolUses, stopReason: data.stop_reason };
+      } catch (err) {
+        showTyping(false);
+        addMessage("system", `Request failed: ${err.message}`);
+        return null;
+      }
+    }
+
+    async function handleToolUse(toolUse) {
+      const { name, input } = toolUse;
+
+      switch (name) {
+        case "read_selection": {
+          addMessage("system", "Reading selection...");
+          const nodes = await requestSelection();
+          addMessage("system", `Read ${nodes.length} selected node(s)`);
+          return { nodes };
+        }
+
+        case "read_page": {
+          addMessage("system", "Reading page structure...");
+          const page = await requestPageStructure();
+          addMessage("system", `Read page "${page.name}" with ${page.children.length} top-level nodes`);
+          return { page };
+        }
+
+        case "execute_figma_commands": {
+          const commands = input.commands || [];
+          addMessage("system", `Executing ${commands.length} command(s)...`);
+          const results = await executeCommands(commands);
+          const summary = results.map(r => `${r.success ? "OK" : "FAIL"}: ${r.message}`).join("\n");
+          addMessage("system", summary);
+          return { results };
+        }
+
+        default:
+          return { error: `Unknown tool: ${name}` };
+      }
+    }
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    function addMessage(role, content) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+
+      // Basic markdown-like formatting
+      let html = escapeHtml(content);
+      // Code blocks
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+      // Inline code
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Bold
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+      div.innerHTML = html;
+      $messages.appendChild(div);
+      $messages.scrollTop = $messages.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function showTyping(show) {
+      isStreaming = show;
+      $typingIndicator.classList.toggle("visible", show);
+      $sendBtn.disabled = show || !apiKey;
+      $input.disabled = show;
+      if (show) $messages.scrollTop = $messages.scrollHeight;
+    }
+
+    function clearChat() {
+      conversationHistory = [];
+      currentSelection = [];
+      currentPageStructure = null;
+      $messages.innerHTML = '<div class="msg system">Chat cleared. Start a new conversation.</div>';
+      updateContextBar();
+    }
+
+    // =========================================================================
+    // AUTO-RESIZE TEXTAREA
+    // =========================================================================
+    $input.addEventListener("input", () => {
+      $input.style.height = "auto";
+      $input.style.height = Math.min($input.scrollHeight, 120) + "px";
+    });
+
+    // =========================================================================
+    // EVENT HANDLERS
+    // =========================================================================
+
+    // API key
+    $apiKeySave.addEventListener("click", () => {
+      const key = $apiKeyInput.value.trim();
+      if (!key) return;
+      apiKey = key;
+      $statusDot.classList.add("connected");
+      $apiKeyBar.style.display = "none";
+      $input.disabled = false;
+      $sendBtn.disabled = false;
+      $input.focus();
+      addMessage("system", "Connected! You can now chat with Claude about your Figma designs. Select frames and ask Claude to analyze or modify them.");
+      // Auto-read selection on connect
+      postToPlugin({ type: "get-selection" });
+      postToPlugin({ type: "get-page-structure" });
+    });
+
+    $apiKeyInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $apiKeySave.click();
+    });
+
+    // Send message
+    async function sendMessage() {
+      const text = $input.value.trim();
+      if (!text || isStreaming || !apiKey) return;
+
+      addMessage("user", text);
+      $input.value = "";
+      $input.style.height = "auto";
+
+      await callClaude(text);
+    }
+
+    $sendBtn.addEventListener("click", sendMessage);
+    $input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Header buttons
+    $btnReadSel.addEventListener("click", async () => {
+      const nodes = await requestSelection();
+      if (nodes.length === 0) {
+        addMessage("system", "No nodes selected. Select something in Figma first.");
+      } else {
+        addMessage("system", `Loaded ${nodes.length} selected node(s) into context.`);
+      }
+    });
+
+    $btnReadPage.addEventListener("click", async () => {
+      const page = await requestPageStructure();
+      addMessage("system", `Loaded page "${page.name}" structure (${page.children.length} top-level nodes) into context.`);
+    });
+
+    $btnClear.addEventListener("click", clearChat);
+
+    // Request initial selection on load
+    postToPlugin({ type: "get-selection" });
+  </script>
+</body>
+</html>

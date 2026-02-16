@@ -1,0 +1,13 @@
+{
+  "name": "Claude Chat",
+  "id": "claude-figma-chat-plugin",
+  "api": "1.0.0",
+  "main": "dist/plugin.js",
+  "ui": "dist/ui.html",
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["https://api.anthropic.com"],
+    "reasoning": "Used to communicate with the Claude AI API for chat functionality"
+  }
+}

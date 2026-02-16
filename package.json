@@ -1,0 +1,14 @@
+{
+  "name": "claude-figma-plugin",
+  "version": "1.0.0",
+  "description": "Figma plugin that connects to Claude AI for intelligent design assistance with read/write access to Figma frames",
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.106.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}
